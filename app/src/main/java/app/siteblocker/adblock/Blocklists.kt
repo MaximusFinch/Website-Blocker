@@ -203,7 +203,7 @@ object Blocklists {
             try {
                 for (c in categories(app)) {
                     if (!isOn(app, c)) continue
-                    if (c.id !in loaded) { load(app, c.id); updateActive(app) }
+                    if (!loaded.containsKey(c.id)) { load(app, c.id); updateActive(app) }
                     if (needsUpdate(app, c.id)) try { download(app, c) } catch (_: Exception) {}
                 }
                 updateActive(app)

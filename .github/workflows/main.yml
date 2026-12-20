@@ -50,9 +50,15 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      # Compiler errors and failed tests are also shown as annotations on the run
       - name: Unit tests
         working-directory: ${{ env.PROJ }}
-        run: gradle testDebugUnitTest --no-daemon
+        run: |
+          set +e
+          gradle testDebugUnitTest --no-daemon 2>&1 | tee "$RUNNER_TEMP/test.log"
+          status=${PIPESTATUS[0]}
+          grep -E '^e: |FAILED|Error|expected' "$RUNNER_TEMP/test.log" | head -40 | while IFS= read -r line; do echo "::error title=Unit tests::$line"; done
+          exit $status
 
       # Downloads the real filter lists and checks them like the app does. Only a
       # warning when it fails (a list server may be down), results as notices.
