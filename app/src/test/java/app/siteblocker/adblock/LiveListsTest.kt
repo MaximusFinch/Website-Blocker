@@ -32,6 +32,7 @@ class LiveListsTest {
                     throw e
                 }
             }
+            for (d in c.extra) b.add(d)
             val set = b.build()
             sets[c.id] = set
             log("${c.id}: ${set.size} domains")
@@ -41,6 +42,7 @@ class LiveListsTest {
         val lists = cats.map { it.id to sets.getValue(it.id) }
         val checks = listOf(
             "doubleclick.net" to "ads", "ad.doubleclick.net" to "ads", "googlesyndication.com" to "ads",
+            "pagead2.googlesyndication.com" to "ads",
             "nudity.testcategory.com" to "nsfw", "pornhub.com" to "nsfw",
             "wikipedia.org" to null, "github.com" to null, "www.google.com" to null, "web.de" to null,
         )

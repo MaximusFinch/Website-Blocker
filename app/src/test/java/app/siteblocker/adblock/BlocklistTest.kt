@@ -102,5 +102,6 @@ class BlocklistTest {
         val nsfwCat = cats[1]
         assertTrue(nsfwCat.alphaLock && nsfwCat.browser && nsfwCat.hideDomains && !nsfwCat.defaultOn)
         assertTrue(cats[0].defaultOn && !cats[0].alphaLock)
+        assertTrue("nudity.testcategory.com" in nsfwCat.extra)
     }
 }

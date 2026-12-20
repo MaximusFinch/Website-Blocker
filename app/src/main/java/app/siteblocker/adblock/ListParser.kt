@@ -21,6 +21,8 @@ data class Category(
     /** Counted separately and never listed under "most blocked". */
     val hideDomains: Boolean,
     val sources: List<String>,
+    /** Own entries added to the downloaded list (e.g. a test domain). */
+    val extra: List<String> = emptyList(),
 )
 
 object BlocklistConfig {
@@ -40,12 +42,16 @@ object BlocklistConfig {
                 browser = o.optBoolean("block_in_browser", false),
                 hideDomains = o.optBoolean("hide_domains_in_stats", false),
                 sources = (0 until src.length()).map { src.getString(it) },
+                extra = o.optJSONArray("extra_domains")?.let { e -> (0 until e.length()).map { e.getString(it) } }.orEmpty(),
             )
         }
         for (c in list) {
             require(idRegex.matches(c.id)) { "Bad category id: ${c.id}" }
             require(c.sources.isNotEmpty() && c.sources.all { it.startsWith("https://") }) {
                 "Category ${c.id}: sources must be https:// addresses"
+            }
+            for (d in c.extra) require(ListParser.cleanDomain(d) == d && !Safety.wouldCutOff(d)) {
+                "Category ${c.id}: bad extra domain $d"
             }
         }
         require(list.map { it.id }.toSet().size == list.size) { "Category ids must be unique" }

@@ -57,7 +57,9 @@ jobs:
           set +e
           gradle testDebugUnitTest --no-daemon 2>&1 | tee "$RUNNER_TEMP/test.log"
           status=${PIPESTATUS[0]}
-          grep -E '^e: |FAILED|Error|expected' "$RUNNER_TEMP/test.log" | head -40 | while IFS= read -r line; do echo "::error title=Unit tests::$line"; done
+          if [ "$status" != 0 ]; then
+            grep -E '^e: |FAILED|Error|expected' "$RUNNER_TEMP/test.log" | head -40 | while IFS= read -r line; do echo "::error title=Unit tests::$line"; done
+          fi
           exit $status
 
       # Downloads the real filter lists and checks them like the app does. Only a

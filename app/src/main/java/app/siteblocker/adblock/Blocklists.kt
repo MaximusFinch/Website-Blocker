@@ -170,8 +170,9 @@ object Blocklists {
                 conn.disconnect()
             }
         }
+        if (builder.added < MIN_DOMAINS) throw IOException("The list looks broken")
+        for (d in c.extra) builder.add(d)
         val set = builder.build()
-        if (set.size < MIN_DOMAINS) throw IOException("The list looks broken")
 
         val target = file(ctx, c.id)
         val tmp = File(ctx.filesDir, "list_${c.id}.tmp")

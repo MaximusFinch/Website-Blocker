@@ -1,5 +1,5 @@
 {
-  "_comment": "Filter lists of the DNS blocker. Each category can be switched on and off in the app. Sources may be plain domain lists, hosts files (0.0.0.0 / 127.0.0.1) or adblock lines (||example.com^); every domain also blocks its subdomains. id: letters, digits and _ only (used as file name).",
+  "_comment": "Filter lists of the DNS blocker. Each category can be switched on and off in the app. Sources may be plain domain lists, hosts files (0.0.0.0 / 127.0.0.1) or adblock lines (||example.com^); every domain also blocks its subdomains. extra_domains: own entries added to the downloaded list. id: letters, digits and _ only (used as file name).",
   "categories": [
     {
       "id": "ads",
@@ -12,6 +12,9 @@
       "sources": [
         "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt",
         "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt"
+      ],
+      "extra_domains": [
+        "doubleclick.net"
       ]
     },
     {
@@ -24,6 +27,9 @@
       "hide_domains_in_stats": true,
       "sources": [
         "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt"
+      ],
+      "extra_domains": [
+        "nudity.testcategory.com"
       ]
     }
   ]
