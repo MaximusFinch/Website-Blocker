@@ -22,6 +22,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import app.siteblocker.adblock.AdBlockService
+import app.siteblocker.adblock.Blocklists
 import app.siteblocker.core.Stats
 import app.siteblocker.websites.BlockConfig
 
@@ -79,6 +80,8 @@ class BlockerService : AccessibilityService() {
             android.net.VpnService.prepare(this) == null
         ) try { AdBlockService.start(this) } catch (_: Exception) {}
         watchVpnSlot()
+        // Filter lists that also block in browsers (adult content) work without the VPN
+        Blocklists.maintain(this)
     }
 
     // ---------- Ad blocker: VPN slot free again ----------
@@ -134,14 +137,17 @@ class BlockerService : AccessibilityService() {
         }
 
         if (sticky) return
+        Blocklists.maintain(this)   // at most every 6 hours
         val sites = BlockConfig.activeSites(this)
-        if (sites.isEmpty()) { hideOverlay(); return }
+        val lists = Blocklists.browserListsActive(this)
+        if (sites.isEmpty() && !lists) { hideOverlay(); return }
 
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
 
         val url = readUrl(root, pkg) ?: return
         val rule = BlockConfig.findMatch(url, sites)
+            ?: (if (lists) Blocklists.matchUrl(this, url)?.let { getString(R.string.rule_list, it.name) } else null)
         if (rule == null) { hideOverlay(); return }
         val isNew = overlay == null
         showOverlay(url, rule)

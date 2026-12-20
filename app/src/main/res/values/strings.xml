@@ -55,9 +55,14 @@
     <string name="stat_apps">Apps</string>
     <string name="stat_ads">Ads today</string>
     <string name="adblock_title">Ad blocker</string>
-    <string name="adblock_desc">Blocks ads and trackers in all apps and browsers by filtering the addresses they look up. Video ads on YouTube can\'t be blocked this way.</string>
+    <string name="adblock_desc">Blocks the addresses on the lists below in all apps and browsers, including their subdomains. Each list can be switched on and off. Video ads on YouTube can\'t be blocked this way.</string>
     <string name="adblock_note">Uses Android\'s VPN slot, but nothing leaves your phone through it. Only one VPN can run at a time: if you start another one (e.g. NordVPN), the ad blocker turns off, and you get a message as soon as it can run again. Not affected by Alpha mode.</string>
-    <string name="adblock_update">Update list now</string>
+    <string name="adblock_update">Update lists now</string>
+    <string name="rule_list">%1$s list</string>
+    <string name="allow_title">Allowed domains</string>
+    <string name="allow_desc">Never blocked by the filter lists, including their subdomains. For sites or apps that stop working because of the ad blocker.</string>
+    <string name="allow_hint">example.com</string>
+    <string name="allow_add">Allow</string>
     <string name="tab_blocker">Blocker</string>
     <string name="tab_ads">Ad blocker</string>
     <string name="stat_blocked">Blocked today</string>
@@ -70,8 +75,8 @@
     <string name="range_7">7 days</string>
     <string name="range_30">30 days</string>
     <string name="top_title">Most blocked today</string>
-    <string name="top_desc">The ad and tracker addresses your apps asked for most often.</string>
-    <string name="filter_title">How it works</string>
+    <string name="top_desc">The ad and tracker addresses your apps asked for most often. Tap Allow if one of them is needed.</string>
+    <string name="filter_title">Filter lists</string>
     <string name="version_label">Version</string>
-    <string name="version">WebBlock 1.29</string>
+    <string name="version">WebBlock 1.30</string>
 </resources>

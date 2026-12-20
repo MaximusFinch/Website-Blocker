@@ -508,11 +508,11 @@
                         style="@style/CardDesc"
                         android:text="@string/adblock_desc" />
 
-                    <TextView
-                        android:id="@+id/adblock_list_info"
-                        style="@style/StatusChip"
-                        android:layout_marginTop="12dp"
-                        android:textColor="@color/text_dim" />
+                    <LinearLayout
+                        android:id="@+id/list_switches"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
 
                     <TextView
                         style="@style/CardDesc"
@@ -526,6 +526,57 @@
                         style="@style/SecondaryButton"
                         android:layout_marginTop="12dp"
                         android:text="@string/adblock_update" />
+                </LinearLayout>
+
+                <!-- Allowlist -->
+                <LinearLayout style="@style/Card">
+
+                    <TextView
+                        style="@style/CardTitle"
+                        android:text="@string/allow_title" />
+
+                    <TextView
+                        style="@style/CardDesc"
+                        android:text="@string/allow_desc" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/input_allow"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_input"
+                            android:hint="@string/allow_hint"
+                            android:imeOptions="actionDone"
+                            android:inputType="textUri"
+                            android:maxLines="1"
+                            android:padding="14dp"
+                            android:textColor="@color/text"
+                            android:textColorHint="@color/text_hint"
+                            android:textSize="15sp" />
+
+                        <Button
+                            android:id="@+id/btn_allow_add"
+                            style="@style/SecondaryButton"
+                            android:layout_width="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_marginTop="0dp"
+                            android:paddingHorizontal="20dp"
+                            android:text="@string/allow_add" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/allow_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="vertical" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

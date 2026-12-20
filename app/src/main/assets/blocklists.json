@@ -1,0 +1,30 @@
+{
+  "_comment": "Filter lists of the DNS blocker. Each category can be switched on and off in the app. Sources may be plain domain lists, hosts files (0.0.0.0 / 127.0.0.1) or adblock lines (||example.com^); every domain also blocks its subdomains. id: letters, digits and _ only (used as file name).",
+  "categories": [
+    {
+      "id": "ads",
+      "name": "Ads & trackers",
+      "description": "HaGeZi Multi PRO plus pop-up ads. Blocks ads, trackers and pop-up / redirect networks.",
+      "enabled_by_default": true,
+      "locked_by_alpha_mode": false,
+      "block_in_browser": false,
+      "hide_domains_in_stats": false,
+      "sources": [
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt",
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt"
+      ]
+    },
+    {
+      "id": "nsfw",
+      "name": "Adult content",
+      "description": "HaGeZi NSFW. Blocks porn and other adult sites in all apps, and shows the block screen in browsers even when the ad blocker is off. Can't be turned off during Alpha mode.",
+      "enabled_by_default": false,
+      "locked_by_alpha_mode": true,
+      "block_in_browser": true,
+      "hide_domains_in_stats": true,
+      "sources": [
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt"
+      ]
+    }
+  ]
+}

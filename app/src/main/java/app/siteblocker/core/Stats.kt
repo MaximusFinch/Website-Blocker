@@ -15,6 +15,7 @@ object Stats {
     const val LOOKUPS = "dns"    // all lookups the ad blocker answered
     const val SITES = "sites"    // website block screens shown
     const val APPS = "apps"      // app block screens shown
+    const val ADULT = "adult"    // adult content lookups blocked (no domains kept)
 
     private const val KEEP_DAYS = 60
     private const val SAVE_EVERY = 10_000L
@@ -58,7 +59,7 @@ object Stats {
         today.clear()
         top.clear()
         totals.clear()
-        for (m in listOf(ADS, LOOKUPS, SITES, APPS)) {
+        for (m in listOf(ADS, LOOKUPS, SITES, APPS, ADULT)) {
             today[m] = p.getInt(key(day, m), 0)
             totals[m] = p.getLong("total_$m", 0)
         }

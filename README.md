@@ -34,8 +34,17 @@ The ad blocker is a small local VPN that only sees DNS lookups – the step wher
 (0.0.0.0); everything else is passed on unchanged to your network's normal DNS server. Your
 actual traffic never goes through it, and nothing is sent to any other server.
 
-- Filter list: [StevenBlack/hosts](https://github.com/StevenBlack/hosts) (ads + trackers), downloaded
-  once a week. Only the domain names are read from it – no code is downloaded.
+- Filter lists from [HaGeZi](https://github.com/hagezi/dns-blocklists), each can be switched on and off:
+  - **Ads & trackers** (on by default): Multi PRO + pop-up ads
+  - **Adult content** (off by default): NSFW. Also shows the block screen in browsers, so it works even
+    when the ad blocker (VPN) is off. Can't be turned off during Alpha mode.
+- The lists are set in [`app/src/main/assets/blocklists.json`](app/src/main/assets/blocklists.json).
+  Plain domain lists, hosts files (`0.0.0.0 example.com`) and adblock lines (`||example.com^`) work;
+  every domain also blocks its subdomains.
+- Downloaded once a week and stored on the phone; if a download fails, the stored list stays active.
+  Only the domain names are read – no code is downloaded.
+- Allowed domains: a domain that stops working can be allowed (also straight from "Most blocked today").
+  During Alpha mode no exceptions can be added while the adult content list is on.
 - Only one VPN can run on Android at a time. If you start another VPN (e.g. NordVPN), Android turns
   the ad blocker off and WebBlock shows a notification. As soon as the other VPN is turned off,
   a second message lets you turn the ad blocker back on with one tap.
@@ -52,4 +61,4 @@ actual traffic never goes through it, and nothing is sent to any other server.
 
 WebBlock has no account, no analytics and no ads. Your lists stay on your phone and are excluded
 from backups. The only network requests are DNS lookups to check that a new site exists and the
-weekly download of the ad blocker's filter list.
+weekly download of the ad blocker's filter lists.

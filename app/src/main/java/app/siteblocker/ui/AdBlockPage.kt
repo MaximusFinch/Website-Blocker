@@ -2,24 +2,31 @@ package app.siteblocker.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.net.VpnService
 import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import app.siteblocker.MainActivity
 import app.siteblocker.R
-import app.siteblocker.adblock.AdBlockList
 import app.siteblocker.adblock.AdBlockService
+import app.siteblocker.adblock.Blocklists
+import app.siteblocker.adblock.Category
+import app.siteblocker.adblock.Safety
 import app.siteblocker.core.Stats
 import java.util.Locale
 
 /**
  * Page 2: the ad blocker – on/off, how much it blocked (today, week, total),
- * a chart per day, the most blocked addresses and the filter list.
+ * a chart per day, the most blocked addresses, the filter lists (each can be
+ * switched on and off) and the allowlist.
  */
 class AdBlockPage(private val a: MainActivity) {
 
@@ -36,8 +43,14 @@ class AdBlockPage(private val a: MainActivity) {
     private val chart: BarChartView = a.findViewById(R.id.chart_ads)
     private val chartSub: TextView = a.findViewById(R.id.chart_ads_sub)
     private val topList: LinearLayout = a.findViewById(R.id.top_list)
-    private val listInfo: TextView = a.findViewById(R.id.adblock_list_info)
+    private val listSwitches: LinearLayout = a.findViewById(R.id.list_switches)
     private val btnUpdate: Button = a.findViewById(R.id.btn_adblock_update)
+    private val inputAllow: EditText = a.findViewById(R.id.input_allow)
+    private val allowList: LinearLayout = a.findViewById(R.id.allow_list)
+
+    /** One switch and one info line per filter list (from assets/blocklists.json). */
+    private class ListRow(val cat: Category, val sw: Switch, val info: TextView)
+    private val rows = ArrayList<ListRow>()
 
     /** Days shown in the chart: 7 or 30. */
     private var range = 7
@@ -51,6 +64,66 @@ class AdBlockPage(private val a: MainActivity) {
         btnUpdate.setOnClickListener { updateList() }
         chip7.setOnClickListener { range = 7; refresh() }
         chip30.setOnClickListener { range = 30; refresh() }
+        a.findViewById<Button>(R.id.btn_allow_add).setOnClickListener { addAllowed(inputAllow.text.toString()) }
+        inputAllow.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_DONE) { addAllowed(inputAllow.text.toString()); true } else false
+        }
+        for (c in Blocklists.categories(a)) addListRow(c)
+    }
+
+    private fun addListRow(c: Category) {
+        val sw = Switch(a).apply {
+            text = c.name
+            textSize = 17f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            minHeight = a.dp(40)
+            setTextColor(a.getColor(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = a.dp(14) }
+        }
+        val desc = TextView(a).apply {
+            text = c.description
+            textSize = 13f
+            setTextColor(a.getColor(R.color.text_dim))
+            setPadding(0, a.dp(2), 0, 0)
+        }
+        val info = TextView(a, null, 0, R.style.StatusChip).apply {
+            setTextColor(a.getColor(R.color.text_dim))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = a.dp(8) }
+        }
+        sw.setOnClickListener { toggleList(c, sw.isChecked) }
+        listSwitches.addView(sw)
+        listSwitches.addView(desc)
+        listSwitches.addView(info)
+        rows += ListRow(c, sw, info)
+    }
+
+    private fun toggleList(c: Category, on: Boolean) {
+        // Adult content: can't be turned off while Alpha mode is on
+        if (!on && c.alphaLock && a.isLocked()) {
+            a.denied()
+            refresh()
+            return
+        }
+        Blocklists.setOn(a, c, on)
+        refresh()
+        // The list is downloaded the first time: show the result once it's there
+        if (on) for (delay in listOf(3_000L, 8_000L, 15_000L, 30_000L)) a.handler.postDelayed({ refresh() }, delay)
+    }
+
+    /** Exceptions would also free adult sites, so they are locked like the list itself. */
+    private fun allowLocked() =
+        a.isLocked() && Blocklists.categories(a).any { it.alphaLock && Blocklists.isOn(a, it) }
+
+    private fun addAllowed(input: String) {
+        if (input.isBlank()) return
+        if (allowLocked()) { a.denied(); return }
+        val d = Blocklists.allowAdd(a, input)
+        if (d == null) { a.toast("That isn't a valid domain, e.g. example.com"); return }
+        inputAllow.setText("")
+        a.toast("$d is no longer blocked by the filter lists.")
+        refresh()
     }
 
     /** Ad blocker should be on but isn't running (e.g. Android stopped it): start it again. */
@@ -91,7 +164,7 @@ class AdBlockPage(private val a: MainActivity) {
         ) a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), MainActivity.REQ_NOTIF)
         refresh()
         // The list is downloaded the first time: show the result once it's there
-        if (AdBlockList.count(a) == 0) {
+        if (Blocklists.count(a, Blocklists.ADS) == 0) {
             for (delay in listOf(3_000L, 8_000L, 15_000L, 30_000L)) a.handler.postDelayed({ refresh() }, delay)
         } else {
             a.handler.postDelayed({ refresh() }, 1_000)
@@ -106,24 +179,23 @@ class AdBlockPage(private val a: MainActivity) {
         a.handler.postDelayed({ refresh() }, 600)
     }
 
+    /** Downloads all lists that are on. */
     private fun updateList() {
         if (downloading) return
+        val cats = Blocklists.categories(a).filter { Blocklists.isOn(a, it) }
+        if (cats.isEmpty()) { a.toast("Switch on a filter list first."); return }
         downloading = true
         refresh()
         Thread {
-            var unsafe: String? = null
-            val n = try { AdBlockList.download(a) }
-            catch (e: AdBlockList.UnsafeListException) { unsafe = e.domain; -1 }
-            catch (_: Exception) { -1 }
+            val msgs = cats.map { c ->
+                try { "${c.name}: ${num(Blocklists.download(a, c))} domains" }
+                catch (e: Safety.UnsafeListException) { "${c.name}: the new list would block ${e.domain}, so it was ignored" }
+                catch (_: Exception) { "${c.name}: couldn't download – the old list stays active" }
+            }
             a.runOnUiThread {
                 downloading = false
                 if (a.isFinishing || a.isDestroyed) return@runOnUiThread
-                a.toast(
-                    if (unsafe != null) "The new list would block $unsafe, so it was ignored. The old list stays active."
-                    else if (n < 0) "Couldn't download the list – check your internet connection."
-                    else "List updated: ${num(n)} ad & tracker domains",
-                    long = true,
-                )
+                a.toast(msgs.joinToString("\n"), long = true)
                 refresh()
             }
         }.start()
@@ -132,7 +204,8 @@ class AdBlockPage(private val a: MainActivity) {
     fun refresh() {
         val on = AdBlockService.isEnabled(a)
         val running = AdBlockService.running
-        val domains = AdBlockList.count(a)
+        val onLists = Blocklists.categories(a).filter { Blocklists.isOn(a, it) }
+        val noList = onLists.none { Blocklists.count(a, it.id) > 0 }
         val today = Stats.today(a, Stats.ADS)
 
         // Hero
@@ -145,7 +218,8 @@ class AdBlockPage(private val a: MainActivity) {
         val since = AdBlockService.startedAt
         status.text = when {
             !on -> "●  Off – ads aren't blocked"
-            domains == 0 -> "●  On – downloading the filter list…"
+            onLists.isEmpty() -> "●  On – but all filter lists are off"
+            noList -> "●  On – downloading the filter lists…"
             running && since > 0 -> "●  On · protecting for ${duration(System.currentTimeMillis() - since)}"
             else -> "●  On"
         }
@@ -178,11 +252,51 @@ class AdBlockPage(private val a: MainActivity) {
 
         renderTop()
 
-        // Filter list
-        listInfo.text = if (domains == 0) "Filter list not downloaded yet"
-        else "${num(domains)} ad & tracker domains · updated ${ago(AdBlockList.lastUpdate(a))}"
+        // Filter lists
+        val locked = a.isLocked()
+        for (r in rows) {
+            val on = Blocklists.isOn(a, r.cat)
+            r.sw.isChecked = on
+            val n = Blocklists.count(a, r.cat.id)
+            val updated = Blocklists.lastUpdate(a, r.cat.id)
+            r.info.text = when {
+                !on -> "Off"
+                n == 0 -> "Downloading…"
+                updated == 0L -> "${num(n)} domains · new list downloading…"
+                else -> "${num(n)} domains · updated ${ago(updated)}"
+            } + if (on && locked && r.cat.alphaLock) "  ·  🔒 Alpha mode" else ""
+        }
         btnUpdate.isEnabled = !downloading
         if (downloading) btnUpdate.text = "Downloading…" else btnUpdate.setText(R.string.adblock_update)
+
+        renderAllowlist()
+    }
+
+    private fun renderAllowlist() {
+        allowList.removeAllViews()
+        for (d in Blocklists.allowlist(a)) {
+            allowList.addView(LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, a.dp(10), 0, 0)
+                addView(TextView(a).apply {
+                    text = d
+                    textSize = 15f
+                    setTextColor(a.getColor(R.color.text))
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.MIDDLE
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                // Removing makes blocking stricter, so it's allowed in Alpha mode too
+                addView(TextView(a).apply {
+                    text = "Remove"
+                    textSize = 14f
+                    setTextColor(a.getColor(R.color.text_dim))
+                    setPadding(a.dp(12), a.dp(6), 0, a.dp(6))
+                    setOnClickListener { Blocklists.allowRemove(a, d); refresh() }
+                })
+            })
+        }
     }
 
     private fun chip(v: TextView, selected: Boolean) {
@@ -232,6 +346,13 @@ class AdBlockPage(private val a: MainActivity) {
                     textSize = 14f
                     setTextColor(a.getColor(R.color.text_dim))
                     setPadding(a.dp(10), 0, 0, 0)
+                })
+                addView(TextView(a).apply {
+                    text = "Allow"
+                    textSize = 14f
+                    setTextColor(a.getColor(R.color.accent2))
+                    setPadding(a.dp(14), 0, 0, 0)
+                    setOnClickListener { addAllowed(domain) }
                 })
             })
             // Bar: share compared to the most blocked one

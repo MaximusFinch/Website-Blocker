@@ -50,6 +50,25 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Unit tests
+        working-directory: ${{ env.PROJ }}
+        run: gradle testDebugUnitTest --no-daemon
+
+      # Downloads the real filter lists and checks them like the app does. Only a
+      # warning when it fails (a list server may be down), results as notices.
+      - name: Check the real filter lists
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: true
+        working-directory: ${{ env.PROJ }}
+        run: |
+          set +e
+          gradle testDebugUnitTest --no-daemon -PliveLists=1 --tests '*LiveListsTest*'
+          status=$?
+          if [ -f app/build/live-lists.txt ]; then
+            while IFS= read -r line; do echo "::notice title=Filter lists::$line"; done < app/build/live-lists.txt
+          fi
+          exit $status
+
       - name: Build APK
         working-directory: ${{ env.PROJ }}
         env:

@@ -174,11 +174,8 @@ class AdBlockService : VpnService() {
         startedAt = System.currentTimeMillis()
         watchNetwork()
 
-        Thread({
-            // List: load the stored one, download it when missing or older than a week
-            if (!AdBlockList.isLoaded) AdBlockList.load(this)
-            if (AdBlockList.needsUpdate(this)) try { AdBlockList.download(this) } catch (_: Exception) {}
-        }, "adblock-list").start()
+        // Lists: load the stored ones, download missing ones or those older than a week
+        Blocklists.maintain(this)
         Thread({ readLoop(fd) }, "adblock-in").start()
         Thread({ upstreamLoop() }, "adblock-out").start()
     }
@@ -209,10 +206,12 @@ class AdBlockService : VpnService() {
         val q = Dns.question(dns) ?: return
 
         Stats.add(this, Stats.LOOKUPS)
-        // 1. Ad or tracker: answer "nowhere" right away
-        if (AdBlockList.isBlocked(q.name)) {
+        // 1. On a filter list (ads, adult content ...): answer "nowhere" right away
+        val cat = Blocklists.match(this, q.name)
+        if (cat != null) {
             reply(pkt, ihl, Dns.blocked(dns, q))
-            Stats.add(this, Stats.ADS, domain = q.name)
+            if (cat.hideDomains) Stats.add(this, Stats.ADULT)
+            else Stats.add(this, Stats.ADS, domain = q.name)
             return
         }
         // 2. Asked recently: answer from the cache

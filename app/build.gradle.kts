@@ -11,8 +11,8 @@ android {
         applicationId = "app.siteblocker"
         minSdk = 24
         targetSdk = 34
-        versionCode = 30
-        versionName = "1.29"
+        versionCode = 31
+        versionName = "1.30"
     }
 
     // The signing key is NOT stored in this repository. The build reads it from
@@ -55,4 +55,15 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+}
+
+dependencies {
+    // Only for the tests on the computer (app/src/test), not part of the app
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")   // real org.json instead of Android's empty stub
+}
+
+// gradle testDebugUnitTest -PliveLists=1 also checks the real filter lists (needs internet)
+tasks.withType<Test>().configureEach {
+    systemProperty("liveLists", (project.findProperty("liveLists") ?: "0").toString())
 }

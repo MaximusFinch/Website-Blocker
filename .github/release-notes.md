@@ -5,7 +5,7 @@ WebBlock blocks distracting websites and apps on your Android phone – in Chrom
 - Closes the browser tab of a blocked site
 - Two lists: "Always" (blocked 24/7, protected by Alpha mode) and "On schedule" (follows the schedule, always changeable)
 - Block apps too: pick installed apps and put them on either list
-- Ad blocker for all apps (optional): filters ad and tracker domains with the StevenBlack list; turns off with a notification when another VPN like NordVPN starts, and reminds you once that VPN is off again
+- Ad blocker for all apps (optional): filter lists for ads & trackers and for adult content (HaGeZi), each can be switched on and off, plus your own allowed domains; turns off with a notification when another VPN like NordVPN starts, and reminds you once that VPN is off again
 - Schedule with times and days of the week
 - Two pages (Blocker / Ad blocker) with a tab bar, big status ring and charts: blocked today, this week, in total, per day and the most blocked addresses
 - Alpha mode: locks your settings until a chosen date and time; WebBlock can't be turned off or uninstalled meanwhile, and changing the clock doesn't end it early (lists like battery usage or all apps stay open; only WebBlock's own settings pages are closed)
